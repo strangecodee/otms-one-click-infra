@@ -16,8 +16,8 @@ environments.each { envName ->
         parameters {
             choiceParam('ENV', [envName], 'Target environment')
             choiceParam('ACTION', ['apply', 'deploy-only', 'destroy'], 'apply = Terraform + Ansible | deploy-only = Ansible app rollout | destroy = Tear down infra')
-            stringParam('TF_STATE_BUCKET', 'otms-tf-state-<ACCOUNT_ID>-ap-south-1', 'S3 bucket from terraform/bootstrap')
-            stringParam('ANSIBLE_SSM_BUCKET', 'otms-ansible-ssm-<ACCOUNT_ID>-ap-south-1', 'S3 bucket from terraform/bootstrap for Ansible SSM')
+            stringParam('TF_STATE_BUCKET', 'auto', "Leave 'auto' to auto-create/use otms-tf-state-<ACCOUNT_ID>-ap-south-1")
+            stringParam('ANSIBLE_SSM_BUCKET', 'auto', "Leave 'auto' to auto-create/use otms-ansible-ssm-<ACCOUNT_ID>-ap-south-1")
         }
 
         definition {
