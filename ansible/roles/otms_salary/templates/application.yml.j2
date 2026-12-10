@@ -1,0 +1,24 @@
+server:
+  port: 18082
+
+spring:
+  cassandra:
+    keyspace-name: "{{ scylladb_keyspace }}"
+    contact-points: "{{ scylladb_hosts | join(',') }}"
+    port: 9042
+    username: "{{ scylladb_user }}"
+    password: "{{ scylladb_password }}"
+    local-datacenter: datacenter1
+  data:
+    redis:
+      host: "{{ redis_host }}"
+      port: {{ redis_port }}
+      password: "{{ redis_password }}"
+
+management:
+  endpoints:
+    web:
+      base-path: /actuator
+      exposure:
+        include: ["health", "prometheus", "metrics"]
+

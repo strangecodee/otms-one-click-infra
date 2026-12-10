@@ -1,0 +1,26 @@
+---
+- name: Install Redis server
+  ansible.builtin.apt:
+    name: redis-server
+    state: present
+
+- name: Bind Redis to all interfaces inside Private Data Subnet (protected by redis-sg)
+  ansible.builtin.lineinfile:
+    path: /etc/redis/redis.conf
+    regexp: "^bind "
+    line: "bind 0.0.0.0"
+  notify: Restart Redis
+
+- name: Disable protected-mode for VPC microservice access
+  ansible.builtin.lineinfile:
+    path: /etc/redis/redis.conf
+    regexp: "^protected-mode "
+    line: "protected-mode no"
+  notify: Restart Redis
+
+- name: Enable and start Redis server
+  ansible.builtin.systemd:
+    name: redis-server
+    state: started
+    enabled: true
+

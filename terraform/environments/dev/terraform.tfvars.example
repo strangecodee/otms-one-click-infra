@@ -1,0 +1,17 @@
+aws_region              = "ap-south-1"
+environment             = "dev"
+project_name            = "otms"
+single_nat_gateway      = false
+ansible_ssm_bucket_name = "otms-ansible-ssm-<ACCOUNT_ID>-ap-south-1"
+
+# Optional HTTPS & Route 53 (leave empty to test over ALB HTTP DNS)
+acm_certificate_arn = ""
+hosted_zone_id      = ""
+domain_name         = ""
+
+# Sizing
+app_instance_type      = "t3.small"
+data_vm_instance_type  = "t3.small"
+scylladb_instance_type = "t3.medium"
+scylladb_node_count    = 2
+

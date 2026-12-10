@@ -1,0 +1,60 @@
+---
+# Master Playbook: configures all OTMS nodes via AWS SSM dynamic inventory
+
+- name: Base OS setup & CloudWatch Agent on all OTMS instances
+  hosts: "env_{{ otms_env | default('dev') }}"
+  become: true
+  gather_facts: true
+  roles:
+    - common
+    - cloudwatch_agent
+
+- name: Configure PostgreSQL VM (Private Data Subnet A3)
+  hosts: service_postgres
+  become: true
+  roles:
+    - postgres
+
+- name: Configure Redis VM (Private Data Subnet A3)
+  hosts: service_redis
+  become: true
+  roles:
+    - redis
+
+- name: Configure ScyllaDB HA Cluster (Private Data Subnets A3 & B3)
+  hosts: service_scylladb
+  become: true
+  serial: 1
+  roles:
+    - scylladb
+
+- name: Configure and start OTMS Frontend (React on port 3000)
+  hosts: service_frontend
+  become: true
+  roles:
+    - otms_frontend
+
+- name: Configure and start OTMS Employee API (Go on port 8080)
+  hosts: service_employee
+  become: true
+  roles:
+    - otms_employee
+
+- name: Configure and start OTMS Attendance API (Python on port 8081)
+  hosts: service_attendance
+  become: true
+  roles:
+    - otms_attendance
+
+- name: Configure and start OTMS Salary API (Java on port 8082)
+  hosts: service_salary
+  become: true
+  roles:
+    - otms_salary
+
+- name: Configure and start OTMS Notification Worker (Python scheduler)
+  hosts: service_notification
+  become: true
+  roles:
+    - otms_notification
+

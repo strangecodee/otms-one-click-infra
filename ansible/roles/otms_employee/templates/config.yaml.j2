@@ -1,0 +1,15 @@
+scylladb:
+  host:
+{% for ip in scylladb_hosts %}
+    - "{{ ip }}:9042"
+{% endfor %}
+  username: "{{ scylladb_user }}"
+  password: "{{ scylladb_password }}"
+  keyspace: "{{ scylladb_keyspace }}"
+
+redis:
+  enabled: true
+  host: "{{ redis_host }}:{{ redis_port }}"
+  password: "{{ redis_password }}"
+  database: 0
+

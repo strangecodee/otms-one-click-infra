@@ -1,0 +1,7 @@
+---
+- name: Restart CloudWatch Agent
+  ansible.builtin.systemd:
+    name: amazon-cloudwatch-agent
+    state: restarted
+    enabled: true
+

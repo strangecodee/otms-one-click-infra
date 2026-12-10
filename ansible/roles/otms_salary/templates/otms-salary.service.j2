@@ -1,0 +1,15 @@
+[Unit]
+Description=OTMS Salary API (Java Spring Boot)
+After=network.target
+
+[Service]
+Type=simple
+User={{ otms_user }}
+WorkingDirectory={{ otms_app_dir }}/salary-api
+ExecStart=/usr/bin/java -jar {{ otms_app_dir }}/salary-api/target/salary-0.1.0-RELEASE.jar --spring.config.location=file:{{ otms_app_dir }}/salary-api/application.yml
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+

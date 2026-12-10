@@ -1,0 +1,15 @@
+server {
+    listen {{ ports.attendance }};
+
+    location /metrics {
+        proxy_pass http://127.0.0.1:18081/metrics;
+    }
+
+    # Frontend calls /attendance/*; attendance-api mounts routes at /api/v1/attendance/*
+    location /attendance/ {
+        proxy_pass http://127.0.0.1:18081/api/v1/attendance/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}
+

@@ -1,0 +1,11 @@
+---
+- name: Restart OTMS Employee
+  ansible.builtin.systemd:
+    name: otms-employee
+    daemon_reload: true
+    state: restarted
+
+- name: Reload Nginx
+  ansible.builtin.systemd:
+    name: nginx
+    state: reloaded

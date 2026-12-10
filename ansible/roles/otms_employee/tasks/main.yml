@@ -1,0 +1,85 @@
+---
+- name: Install Nginx reverse proxy
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+
+- name: Download and install Go 1.20
+  ansible.builtin.unarchive:
+    src: https://go.dev/dl/go1.20.14.linux-amd64.tar.gz
+    dest: /usr/local
+    remote_src: true
+    creates: /usr/local/go/bin/go
+
+- name: Clone OTMS employee-api repository
+  ansible.builtin.git:
+    repo: "{{ otms_repos.employee }}"
+    dest: "{{ otms_app_dir }}/employee-api"
+    version: "{{ otms_git_branch }}"
+    force: true
+  become: true
+  become_user: "{{ otms_user }}"
+
+- name: Bind employee-api to internal port 18080 behind Nginx
+  ansible.builtin.replace:
+    path: "{{ otms_app_dir }}/employee-api/main.go"
+    regexp: 'router\.Run\(":8080"\)'
+    replace: 'router.Run("127.0.0.1:18080")'
+
+- name: Render employee-api config.yaml
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: "{{ otms_app_dir }}/employee-api/config.yaml"
+    owner: "{{ otms_user }}"
+    group: "{{ otms_user }}"
+    mode: "0640"
+  notify: Restart OTMS Employee
+
+- name: Build employee-api Go binary
+  ansible.builtin.shell: /usr/local/go/bin/go build -o employee-api main.go
+  args:
+    chdir: "{{ otms_app_dir }}/employee-api"
+  environment:
+    HOME: /tmp
+    GOPATH: /tmp/go
+    CGO_ENABLED: "0"
+  become: true
+  become_user: "{{ otms_user }}"
+  notify: Restart OTMS Employee
+
+- name: Configure Nginx path rewrite (/employee/* -> /api/v1/employee/*)
+  ansible.builtin.template:
+    src: nginx-employee.conf.j2
+    dest: /etc/nginx/sites-available/otms-employee
+    mode: "0644"
+  notify: Reload Nginx
+
+- name: Enable Nginx site
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/otms-employee
+    dest: /etc/nginx/sites-enabled/otms-employee
+    state: link
+  notify: Reload Nginx
+
+- name: Remove default Nginx site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload Nginx
+
+- name: Install systemd unit for OTMS Employee API
+  ansible.builtin.template:
+    src: otms-employee.service.j2
+    dest: /etc/systemd/system/otms-employee.service
+    mode: "0644"
+  notify: Restart OTMS Employee
+
+- name: Enable and start OTMS Employee API and Nginx
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    daemon_reload: true
+    state: started
+    enabled: true
+  loop:
+    - otms-employee
+    - nginx

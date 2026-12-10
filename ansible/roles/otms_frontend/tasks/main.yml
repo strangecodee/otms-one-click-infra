@@ -1,0 +1,48 @@
+---
+- name: Add NodeSource Node.js 16.x repository
+  ansible.builtin.shell: curl -fsSL https://deb.nodesource.com/setup_16.x | bash -
+  args:
+    creates: /etc/apt/sources.list.d/nodesource.list
+
+- name: Install Node.js
+  ansible.builtin.apt:
+    name: nodejs
+    state: present
+
+- name: Install serve globally
+  community.general.npm:
+    name: serve
+    global: true
+    state: present
+
+- name: Clone OTMS frontend repository
+  ansible.builtin.git:
+    repo: "{{ otms_repos.frontend }}"
+    dest: "{{ otms_app_dir }}/frontend"
+    version: "{{ otms_git_branch }}"
+    force: true
+  become: true
+  become_user: "{{ otms_user }}"
+
+- name: Install npm dependencies and build React app
+  ansible.builtin.shell: npm install && npm run build
+  args:
+    chdir: "{{ otms_app_dir }}/frontend"
+  become: true
+  become_user: "{{ otms_user }}"
+  notify: Restart OTMS Frontend
+
+- name: Install systemd unit for OTMS Frontend
+  ansible.builtin.template:
+    src: otms-frontend.service.j2
+    dest: /etc/systemd/system/otms-frontend.service
+    mode: "0644"
+  notify: Restart OTMS Frontend
+
+- name: Enable and start OTMS Frontend service
+  ansible.builtin.systemd:
+    name: otms-frontend
+    daemon_reload: true
+    state: started
+    enabled: true
+

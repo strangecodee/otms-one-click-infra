@@ -1,0 +1,71 @@
+---
+- name: Install Nginx, OpenJDK 17, and Maven
+  ansible.builtin.apt:
+    name:
+      - nginx
+      - openjdk-17-jdk
+      - maven
+    state: present
+
+- name: Clone OTMS salary-api repository
+  ansible.builtin.git:
+    repo: "{{ otms_repos.salary }}"
+    dest: "{{ otms_app_dir }}/salary-api"
+    version: "{{ otms_git_branch }}"
+    force: true
+  become: true
+  become_user: "{{ otms_user }}"
+
+- name: Render Spring Boot application.yml (internal port 18082)
+  ansible.builtin.template:
+    src: application.yml.j2
+    dest: "{{ otms_app_dir }}/salary-api/application.yml"
+    owner: "{{ otms_user }}"
+    group: "{{ otms_user }}"
+    mode: "0640"
+  notify: Restart OTMS Salary
+
+- name: Build salary-api JAR with Maven
+  ansible.builtin.shell: mvn clean package -DskipTests
+  args:
+    chdir: "{{ otms_app_dir }}/salary-api"
+  become: true
+  become_user: "{{ otms_user }}"
+  notify: Restart OTMS Salary
+
+- name: Configure Nginx path rewrite (/salary/* -> /api/v1/salary/*)
+  ansible.builtin.template:
+    src: nginx-salary.conf.j2
+    dest: /etc/nginx/sites-available/otms-salary
+    mode: "0644"
+  notify: Reload Nginx
+
+- name: Enable Nginx site
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/otms-salary
+    dest: /etc/nginx/sites-enabled/otms-salary
+    state: link
+  notify: Reload Nginx
+
+- name: Remove default Nginx site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload Nginx
+
+- name: Install systemd unit for OTMS Salary API
+  ansible.builtin.template:
+    src: otms-salary.service.j2
+    dest: /etc/systemd/system/otms-salary.service
+    mode: "0644"
+  notify: Restart OTMS Salary
+
+- name: Enable and start OTMS Salary API and Nginx
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    daemon_reload: true
+    state: started
+    enabled: true
+  loop:
+    - otms-salary
+    - nginx

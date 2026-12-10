@@ -1,0 +1,15 @@
+server {
+    listen {{ ports.salary }};
+
+    location /actuator/health {
+        proxy_pass http://127.0.0.1:18082/actuator/health;
+    }
+
+    # Frontend calls /salary/*; salary-api mounts routes at /api/v1/salary/*
+    location /salary/ {
+        proxy_pass http://127.0.0.1:18082/api/v1/salary/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}
+

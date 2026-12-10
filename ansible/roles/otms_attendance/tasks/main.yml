@@ -1,0 +1,80 @@
+---
+- name: Install Nginx, Python 3, pip, and venv
+  ansible.builtin.apt:
+    name:
+      - nginx
+      - python3
+      - python3-pip
+      - python3-venv
+      - libpq-dev
+    state: present
+
+- name: Install Poetry and Gunicorn globally
+  ansible.builtin.pip:
+    name:
+      - poetry
+      - gunicorn
+    executable: pip3
+
+- name: Clone OTMS attendance-api repository
+  ansible.builtin.git:
+    repo: "{{ otms_repos.attendance }}"
+    dest: "{{ otms_app_dir }}/attendance-api"
+    version: "{{ otms_git_branch }}"
+    force: true
+  become: true
+  become_user: "{{ otms_user }}"
+
+- name: Install attendance-api dependencies via Poetry
+  ansible.builtin.shell: poetry config virtualenvs.in-project true && poetry install --no-root --no-interaction --no-ansi
+  args:
+    chdir: "{{ otms_app_dir }}/attendance-api"
+  become: true
+  become_user: "{{ otms_user }}"
+  notify: Restart OTMS Attendance
+
+- name: Render attendance-api config.yaml
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: "{{ otms_app_dir }}/attendance-api/config.yaml"
+    owner: "{{ otms_user }}"
+    group: "{{ otms_user }}"
+    mode: "0640"
+  notify: Restart OTMS Attendance
+
+- name: Configure Nginx path rewrite (/attendance/* -> /api/v1/attendance/*)
+  ansible.builtin.template:
+    src: nginx-attendance.conf.j2
+    dest: /etc/nginx/sites-available/otms-attendance
+    mode: "0644"
+  notify: Reload Nginx
+
+- name: Enable Nginx site
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/otms-attendance
+    dest: /etc/nginx/sites-enabled/otms-attendance
+    state: link
+  notify: Reload Nginx
+
+- name: Remove default Nginx site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload Nginx
+
+- name: Install systemd unit for OTMS Attendance API
+  ansible.builtin.template:
+    src: otms-attendance.service.j2
+    dest: /etc/systemd/system/otms-attendance.service
+    mode: "0644"
+  notify: Restart OTMS Attendance
+
+- name: Enable and start OTMS Attendance API and Nginx
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    daemon_reload: true
+    state: started
+    enabled: true
+  loop:
+    - otms-attendance
+    - nginx

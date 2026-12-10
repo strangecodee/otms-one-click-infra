@@ -1,0 +1,14 @@
+[Unit]
+Description=OTMS Attendance API (Python / Gunicorn)
+After=network.target
+
+[Service]
+Type=simple
+User={{ otms_user }}
+WorkingDirectory={{ otms_app_dir }}/attendance-api
+ExecStart={{ otms_app_dir }}/attendance-api/.venv/bin/gunicorn app:app --log-config log.conf -b 127.0.0.1:18081
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

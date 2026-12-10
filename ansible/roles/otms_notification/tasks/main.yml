@@ -1,0 +1,52 @@
+---
+- name: Install Python 3, pip, and venv
+  ansible.builtin.apt:
+    name:
+      - python3
+      - python3-pip
+      - python3-venv
+      - libxml2-dev
+      - libxslt1-dev
+    state: present
+
+- name: Clone OTMS notification-worker repository
+  ansible.builtin.git:
+    repo: "{{ otms_repos.notification }}"
+    dest: "{{ otms_app_dir }}/notification-worker"
+    version: "{{ otms_git_branch }}"
+    force: true
+  become: true
+  become_user: "{{ otms_user }}"
+
+- name: Install Python dependencies into virtualenv
+  ansible.builtin.pip:
+    requirements: "{{ otms_app_dir }}/notification-worker/requirements.txt"
+    virtualenv: "{{ otms_app_dir }}/notification-worker/.venv"
+    virtualenv_command: python3 -m venv
+  become: true
+  become_user: "{{ otms_user }}"
+  notify: Restart OTMS Notification
+
+- name: Render notification-worker config.yaml
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: "{{ otms_app_dir }}/notification-worker/config.yaml"
+    owner: "{{ otms_user }}"
+    group: "{{ otms_user }}"
+    mode: "0640"
+  notify: Restart OTMS Notification
+
+- name: Install systemd unit for OTMS Notification Worker
+  ansible.builtin.template:
+    src: otms-notification.service.j2
+    dest: /etc/systemd/system/otms-notification.service
+    mode: "0644"
+  notify: Restart OTMS Notification
+
+- name: Enable and start OTMS Notification Worker service
+  ansible.builtin.systemd:
+    name: otms-notification
+    daemon_reload: true
+    state: started
+    enabled: true
+

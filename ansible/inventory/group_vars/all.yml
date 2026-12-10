@@ -1,0 +1,50 @@
+---
+# Common OTMS configuration (overridden by Jenkins / extra-vars from Terraform outputs)
+aws_region: "ap-south-1"
+otms_env: "{{ lookup('env', 'OTMS_ENV') | default('dev', true) }}"
+otms_app_dir: "/opt/otms"
+otms_user: "otms"
+
+# GitHub repositories (OT-MICROSERVICES)
+otms_repos:
+  frontend: "https://github.com/OT-MICROSERVICES/frontend.git"
+  employee: "https://github.com/OT-MICROSERVICES/employee-api.git"
+  attendance: "https://github.com/OT-MICROSERVICES/attendance-api.git"
+  salary: "https://github.com/OT-MICROSERVICES/salary-api.git"
+  notification: "https://github.com/OT-MICROSERVICES/notification-worker.git"
+
+otms_git_branch: "main"
+
+# Service Ports (matching Security Groups & ALB Target Groups)
+ports:
+  frontend: 3000
+  employee: 8080
+  attendance: 8081
+  salary: 8082
+
+# Data Tier Endpoints (auto-discovered from Terraform Service tags via aws_ec2 dynamic inventory)
+rds_host: "{{ (groups['service_postgres'] | default([]) | map('extract', hostvars, 'private_ip_address') | list | first) | default('127.0.0.1', true) }}"
+rds_port: 5432
+rds_db: "otms_attendance"
+rds_user: "otms_admin"
+rds_password: "{{ lookup('env', 'RDS_PASSWORD') | default('otms_pg_pass', true) }}"
+
+redis_host: "{{ (groups['service_redis'] | default([]) | map('extract', hostvars, 'private_ip_address') | list | first) | default('127.0.0.1', true) }}"
+redis_port: 6379
+redis_password: ""
+
+scylladb_hosts: "{{ groups['service_scylladb'] | default([]) | map('extract', hostvars, 'private_ip_address') | list }}"
+scylladb_keyspace: "employee_db"
+scylladb_user: "scylladb"
+scylladb_password: "password"
+
+# Notification Worker SMTP & Elasticsearch
+smtp_from: "otms-noreply@example.com"
+smtp_user: "test"
+smtp_password: "test"
+smtp_server: "smtp.example.com"
+smtp_port: "587"
+
+# CloudWatch Log Group (created by Terraform monitoring module)
+cloudwatch_log_group: "/otms/{{ otms_env }}-otms/application"
+

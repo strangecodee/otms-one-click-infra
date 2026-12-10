@@ -1,0 +1,28 @@
+---
+plugin: amazon.aws.aws_ec2
+
+regions:
+  - ap-south-1
+
+filters:
+  tag:Project: otms
+  instance-state-name: running
+
+# Group instances automatically by Service and Environment tags
+# Examples: service_frontend, service_employee, service_scylladb, env_dev
+keyed_groups:
+  - key: tags.Service
+    prefix: service
+    separator: "_"
+  - key: tags.Environment
+    prefix: env
+    separator: "_"
+
+# Connect over AWS Systems Manager (SSM) using EC2 Instance ID (no SSH / no Bastion needed)
+compose:
+  ansible_host: instance_id
+  ansible_connection: "'amazon.aws.aws_ssm'"
+  ansible_aws_ssm_region: "'ap-south-1'"
+  ansible_aws_ssm_bucket_name: "lookup('env', 'ANSIBLE_SSM_BUCKET')"
+  ansible_python_interpreter: "'/usr/bin/python3'"
+

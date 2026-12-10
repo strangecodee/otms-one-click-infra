@@ -1,0 +1,16 @@
+[Unit]
+Description=OTMS Notification Worker (Python)
+After=network.target
+
+[Service]
+Type=simple
+User={{ otms_user }}
+WorkingDirectory={{ otms_app_dir }}/notification-worker
+Environment=CONFIG_FILE={{ otms_app_dir }}/notification-worker/config.yaml
+ExecStart={{ otms_app_dir }}/notification-worker/.venv/bin/python notification_api.py --mode scheduled
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+

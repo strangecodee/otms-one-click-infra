@@ -1,0 +1,13 @@
+---
+postgres:
+  database: "{{ rds_db }}"
+  host: "{{ rds_host }}"
+  port: {{ rds_port }}
+  user: "{{ rds_user }}"
+  password: "{{ rds_password }}"
+
+redis:
+  host: "{{ redis_host }}"
+  port: {{ redis_port }}
+  password: "{{ redis_password }}"
+

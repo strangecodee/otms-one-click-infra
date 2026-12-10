@@ -1,0 +1,36 @@
+---
+- name: Update apt cache and install base packages
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+    name:
+      - git
+      - curl
+      - wget
+      - unzip
+      - jq
+      - ca-certificates
+      - gnupg
+      - build-essential
+    state: present
+
+- name: Create dedicated OTMS system user
+  ansible.builtin.user:
+    name: "{{ otms_user }}"
+    system: true
+    shell: /usr/sbin/nologin
+    home: "{{ otms_app_dir }}"
+    create_home: true
+
+- name: Create OTMS base application directory
+  ansible.builtin.file:
+    path: "{{ otms_app_dir }}"
+    state: directory
+    owner: "{{ otms_user }}"
+    group: "{{ otms_user }}"
+    mode: "0755"
+
+- name: Set timezone to Asia/Kolkata
+  community.general.timezone:
+    name: Asia/Kolkata
+

@@ -1,0 +1,17 @@
+cluster_name: "otms-{{ otms_env }}-cluster"
+num_tokens: 256
+data_file_directories:
+  - /var/lib/scylla/data
+commitlog_directory: /var/lib/scylla/commitlog
+listen_address: "{{ ansible_default_ipv4.address }}"
+rpc_address: "{{ ansible_default_ipv4.address }}"
+native_transport_port: 9042
+endpoint_snitch: SimpleSnitch # Sets datacenter=datacenter1 to match salary-api local-datacenter
+authenticator: AllowAllAuthenticator
+authorizer: AllowAllAuthorizer
+
+seed_provider:
+  - class_name: org.apache.cassandra.locator.SimpleSeedProvider
+    parameters:
+      - seeds: "{{ scylladb_hosts | join(',') }}"
+

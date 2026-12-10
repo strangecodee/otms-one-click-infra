@@ -1,0 +1,39 @@
+---
+- name: Add ScyllaDB GPG key
+  ansible.builtin.apt_key:
+    keyserver: keyserver.ubuntu.com
+    id: D0A112E067426AB2
+    state: present
+
+- name: Add ScyllaDB APT repository (5.4 LTS)
+  ansible.builtin.get_url:
+    url: http://downloads.scylladb.com/deb/debian/scylla-5.4.list
+    dest: /etc/apt/sources.list.d/scylla.list
+    mode: "0644"
+
+- name: Install ScyllaDB
+  ansible.builtin.apt:
+    update_cache: true
+    name: scylla
+    state: present
+
+- name: Configure scylla.yaml for Multi-AZ HA cluster
+  ansible.builtin.template:
+    src: scylla.yaml.j2
+    dest: /etc/scylla/scylla.yaml
+    owner: scylla
+    group: scylla
+    mode: "0644"
+  notify: Restart ScyllaDB
+
+- name: Run ScyllaDB io_setup if not already configured
+  ansible.builtin.command:
+    cmd: scylla_io_setup --no-raid-setup
+    creates: /etc/scylla.d/io_properties.yaml
+
+- name: Enable and start ScyllaDB service
+  ansible.builtin.systemd:
+    name: scylla-server
+    state: started
+    enabled: true
+

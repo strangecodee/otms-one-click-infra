@@ -1,0 +1,15 @@
+[Unit]
+Description=OTMS Employee API (Go)
+After=network.target
+
+[Service]
+Type=simple
+User={{ otms_user }}
+WorkingDirectory={{ otms_app_dir }}/employee-api
+ExecStart={{ otms_app_dir }}/employee-api/employee-api
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+

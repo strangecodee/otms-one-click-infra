@@ -1,0 +1,7 @@
+---
+- name: Restart OTMS Notification
+  ansible.builtin.systemd:
+    name: otms-notification
+    daemon_reload: true
+    state: restarted
+

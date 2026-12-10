@@ -1,0 +1,11 @@
+---
+- name: Restart OTMS Attendance
+  ansible.builtin.systemd:
+    name: otms-attendance
+    daemon_reload: true
+    state: restarted
+
+- name: Reload Nginx
+  ansible.builtin.systemd:
+    name: nginx
+    state: reloaded

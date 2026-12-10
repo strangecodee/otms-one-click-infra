@@ -1,0 +1,7 @@
+---
+- name: Restart OTMS Frontend
+  ansible.builtin.systemd:
+    name: otms-frontend
+    daemon_reload: true
+    state: restarted
+
