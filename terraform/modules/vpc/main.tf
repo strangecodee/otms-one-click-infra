@@ -1,6 +1,6 @@
 locals {
-  az_labels  = ["A", "B"]
-  nat_count  = var.single_nat_gateway ? 1 : 2
+  az_labels = ["A", "B"]
+  nat_count = var.single_nat_gateway ? 1 : 2
 }
 
 resource "aws_vpc" "this" {
