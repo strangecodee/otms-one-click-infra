@@ -3,6 +3,6 @@
 
 otmsInfraPipeline(
     region    : 'ap-south-1',
-    awsCredsId: 'aws-otms-creds'
+    awsCredsId: 'kubeclan-aws-oneclick'
 )
 
