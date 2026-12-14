@@ -1,15 +1,23 @@
 ---
-- name: Add ScyllaDB GPG key
-  ansible.builtin.apt_key:
-    keyserver: keyserver.ubuntu.com
-    id: D0A112E067426AB2
-    state: present
+- name: Ensure /etc/apt/keyrings directory exists
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+
+- name: Download ScyllaDB GPG key to /etc/apt/keyrings/scylladb.gpg
+  ansible.builtin.shell: >
+    gpg --batch --yes --no-default-keyring --keyring /etc/apt/keyrings/scylladb.gpg
+    --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys D0A112E067426AB2
+  args:
+    creates: /etc/apt/keyrings/scylladb.gpg
 
 - name: Add ScyllaDB APT repository (5.4 LTS)
-  ansible.builtin.get_url:
-    url: http://downloads.scylladb.com/deb/debian/scylla-5.4.list
+  ansible.builtin.copy:
     dest: /etc/apt/sources.list.d/scylla.list
     mode: "0644"
+    content: |
+      deb [signed-by=/etc/apt/keyrings/scylladb.gpg] https://downloads.scylladb.com/downloads/scylla/deb/debian-ubuntu/scylladb-5.4 stable main
 
 - name: Install ScyllaDB
   ansible.builtin.apt:
