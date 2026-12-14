@@ -1,6 +1,8 @@
 import org.otms.EnvConfig
 
 def call(Map config = [:]) {
+    String credsId = config.awsCredsId ?: 'kubeclan-aws-oneclick'
+
     pipeline {
         agent any
 
@@ -15,11 +17,11 @@ def call(Map config = [:]) {
         }
 
         stages {
-            stage('Validate & Auto-Bootstrap Buckets') {
+            stage('1. Validate & Bootstrap') {
                 steps {
                     script {
                         EnvConfig.validate(params.ENV, params.ACTION)
-                        withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: config.awsCredsId ?: 'kubeclan-aws-oneclick']]) {
+                        withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: credsId]]) {
                             String accountId = sh(script: 'aws sts get-caller-identity --query Account --output text', returnStdout: true).trim()
                             String region    = env.AWS_DEFAULT_REGION
 
@@ -45,59 +47,96 @@ def call(Map config = [:]) {
                                 """
                             }
                         }
-                        echo "Running OTMS One-Click [${params.ACTION}] on [${params.ENV}] | State: ${env.RESOLVED_STATE_BUCKET} | SSM: ${env.RESOLVED_SSM_BUCKET}"
+                        echo "OTMS One-Click [${params.ACTION}] on [${params.ENV}] | State: ${env.RESOLVED_STATE_BUCKET} | SSM: ${env.RESOLVED_SSM_BUCKET}"
                     }
                 }
             }
 
-            stage('Terraform Provision') {
-                when {
-                    expression { params.ACTION in ['apply', 'destroy'] }
-                }
+            stage('2. Terraform Init & Validate') {
+                when { expression { params.ACTION in ['apply', 'destroy'] } }
                 steps {
                     script {
-                        withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: config.awsCredsId ?: 'kubeclan-aws-oneclick']]) {
+                        withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: credsId]]) {
+                            tfStage(step: 'init', env: params.ENV, action: params.ACTION, region: env.AWS_DEFAULT_REGION, stateBucket: env.RESOLVED_STATE_BUCKET)
+                        }
+                    }
+                }
+            }
+
+            stage('3. Terraform Plan') {
+                when { expression { params.ACTION in ['apply', 'destroy'] } }
+                steps {
+                    script {
+                        withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: credsId]]) {
+                            tfStage(step: 'plan', env: params.ENV, action: params.ACTION, region: env.AWS_DEFAULT_REGION, stateBucket: env.RESOLVED_STATE_BUCKET, ssmBucket: env.RESOLVED_SSM_BUCKET)
+                        }
+                    }
+                }
+            }
+
+            stage('4. Terraform Apply / Destroy') {
+                when { expression { params.ACTION in ['apply', 'destroy'] } }
+                steps {
+                    script {
+                        withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: credsId]]) {
                             env.TF_OUTPUTS_JSON = groovy.json.JsonOutput.toJson(
-                                tfStage(
-                                    env        : params.ENV,
-                                    action     : params.ACTION,
-                                    region     : env.AWS_DEFAULT_REGION,
-                                    stateBucket: env.RESOLVED_STATE_BUCKET,
-                                    ssmBucket  : env.RESOLVED_SSM_BUCKET
-                                )
+                                tfStage(step: 'apply', env: params.ENV, action: params.ACTION, region: env.AWS_DEFAULT_REGION, stateBucket: env.RESOLVED_STATE_BUCKET, ssmBucket: env.RESOLVED_SSM_BUCKET)
                             )
                         }
                     }
                 }
             }
 
-            stage('Ansible Configure & Deploy (SSM)') {
-                when {
-                    expression { params.ACTION in ['apply', 'deploy-only'] }
+            stage('5. Ansible Prep & SSM Wait') {
+                when { expression { params.ACTION in ['apply', 'deploy-only'] } }
+                steps {
+                    script {
+                        withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: credsId]]) {
+                            ansibleStage(step: 'prep', env: params.ENV, action: params.ACTION, region: env.AWS_DEFAULT_REGION, ssmBucket: env.RESOLVED_SSM_BUCKET)
+                        }
+                    }
                 }
+            }
+
+            stage('6. Ansible: Base OS & CloudWatch') {
+                when { expression { params.ACTION == 'apply' } }
+                steps {
+                    script {
+                        withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: credsId]]) {
+                            ansibleStage(step: 'run', tags: 'base', env: params.ENV, action: params.ACTION, region: env.AWS_DEFAULT_REGION, ssmBucket: env.RESOLVED_SSM_BUCKET)
+                        }
+                    }
+                }
+            }
+
+            stage('7. Ansible: Data Tier (PG, Redis, Scylla)') {
+                when { expression { params.ACTION == 'apply' } }
+                steps {
+                    script {
+                        withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: credsId]]) {
+                            ansibleStage(step: 'run', tags: 'data', env: params.ENV, action: params.ACTION, region: env.AWS_DEFAULT_REGION, ssmBucket: env.RESOLVED_SSM_BUCKET)
+                        }
+                    }
+                }
+            }
+
+            stage('8. Ansible: OTMS Apps (Frontend & APIs)') {
+                when { expression { params.ACTION in ['apply', 'deploy-only'] } }
+                steps {
+                    script {
+                        String tag = (params.ACTION == 'apply') ? 'apps' : ''
+                        withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: credsId]]) {
+                            ansibleStage(step: 'run', tags: tag, env: params.ENV, action: params.ACTION, region: env.AWS_DEFAULT_REGION, ssmBucket: env.RESOLVED_SSM_BUCKET)
+                        }
+                    }
+                }
+            }
+
+            stage('9. Smoke Check') {
+                when { expression { params.ACTION == 'apply' } }
                 steps {
                     script {
                         Map tfOut = env.TF_OUTPUTS_JSON ? new groovy.json.JsonSlurperClassic().parseText(env.TF_OUTPUTS_JSON) : [:]
-                        withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: config.awsCredsId ?: 'kubeclan-aws-oneclick']]) {
-                            ansibleStage(
-                                env      : params.ENV,
-                                action   : params.ACTION,
-                                region   : env.AWS_DEFAULT_REGION,
-                                ssmBucket: env.RESOLVED_SSM_BUCKET,
-                                tfOutputs: tfOut
-                            )
-                        }
-                    }
-                }
-            }
-
-            stage('Smoke Check') {
-                when {
-                    expression { params.ACTION == 'apply' }
-                }
-                steps {
-                    script {
-                        Map tfOut = new groovy.json.JsonSlurperClassic().parseText(env.TF_OUTPUTS_JSON)
                         if (tfOut.albDns) {
                             sh "curl -fsS -o /dev/null -w '%{http_code}\\n' http://${tfOut.albDns}/ || true"
                             echo "OTMS ALB URL: http://${tfOut.albDns}"
