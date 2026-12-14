@@ -27,7 +27,7 @@ def call(Map cfg = [:]) {
                     fi
                     sleep 10
                 done
-                ansible-playbook -vvv -i inventory/aws_ec2.yml ${playbook}
+                ansible-playbook -i inventory/aws_ec2.yml -e "ansible_aws_ssm_bucket_name=${ssmBucket}" ${playbook}
             """
         }
     }
