@@ -71,11 +71,11 @@ module "dns" {
 # 8. Compute ASGs: Frontend (Private A1/B1) + 4 Backend Microservices (Private A2/B2)
 locals {
   asg_services = {
-    frontend     = { subnets = module.vpc.frontend_subnet_ids, min = 2, max = 4, desired = 2 }
-    employee     = { subnets = module.vpc.backend_subnet_ids, min = 2, max = 4, desired = 2 }
-    attendance   = { subnets = module.vpc.backend_subnet_ids, min = 2, max = 4, desired = 2 }
-    salary       = { subnets = module.vpc.backend_subnet_ids, min = 2, max = 4, desired = 2 }
-    notification = { subnets = module.vpc.backend_subnet_ids, min = 2, max = 4, desired = 2 }
+    frontend     = { subnets = module.vpc.frontend_subnet_ids, min = 1, max = 2, desired = 1 }
+    employee     = { subnets = module.vpc.backend_subnet_ids, min = 1, max = 2, desired = 1 }
+    attendance   = { subnets = module.vpc.backend_subnet_ids, min = 1, max = 2, desired = 1 }
+    salary       = { subnets = module.vpc.backend_subnet_ids, min = 1, max = 2, desired = 1 }
+    notification = { subnets = module.vpc.backend_subnet_ids, min = 1, max = 2, desired = 1 }
   }
 }
 

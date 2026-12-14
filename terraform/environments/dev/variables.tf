@@ -49,24 +49,24 @@ variable "domain_name" {
 variable "app_instance_type" {
   description = "EC2 instance type for Frontend & Backend ASGs"
   type        = string
-  default     = "t3.small"
+  default     = "t2.small"
 }
 
 variable "data_vm_instance_type" {
   description = "EC2 instance type for PostgreSQL & Redis VMs"
   type        = string
-  default     = "t3.small"
+  default     = "t2.micro"
 }
 
 variable "scylladb_instance_type" {
   description = "EC2 instance type for ScyllaDB nodes"
   type        = string
-  default     = "t3.medium"
+  default     = "t2.small"
 }
 
 variable "scylladb_node_count" {
   description = "Number of ScyllaDB nodes across Private Data subnets"
   type        = number
-  default     = 2
+  default     = 1
 }
 
