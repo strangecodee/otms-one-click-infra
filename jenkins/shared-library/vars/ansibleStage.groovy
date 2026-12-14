@@ -8,7 +8,7 @@ def call(Map cfg = [:]) {
     String playbook = (action == 'deploy-only') ? 'playbooks/deploy.yml' : 'playbooks/site.yml'
 
     dir('ansible') {
-        sh 'ansible-galaxy collection install -r requirements.yml'
+        sh 'ansible-galaxy collection install -r requirements.yml --force'
 
         withEnv([
             "AWS_DEFAULT_REGION=${region}",
