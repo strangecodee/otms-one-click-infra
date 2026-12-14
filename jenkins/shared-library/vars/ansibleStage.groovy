@@ -27,7 +27,7 @@ def call(Map cfg = [:]) {
                     fi
                     sleep 10
                 done
-                ansible-playbook -i inventory/aws_ec2.yml ${playbook}
+                ansible-playbook -vvv -i inventory/aws_ec2.yml ${playbook}
             """
         }
     }
