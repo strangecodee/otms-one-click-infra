@@ -22,7 +22,7 @@ def call(Map cfg = [:]) {
                       --filters "Key=PingStatus,Values=Online" \
                       --query "length(InstanceInformationList)" --output text)
                     echo "SSM Online instances: \${ONLINE_COUNT} (attempt \${i}/18)"
-                    if [ "\${ONLINE_COUNT}" -ge 1 ]; then
+                    if [ "\${ONLINE_COUNT}" -ge 8 ]; then
                         break
                     fi
                     sleep 10
