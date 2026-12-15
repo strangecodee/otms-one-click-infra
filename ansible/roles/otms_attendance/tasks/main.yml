@@ -40,6 +40,14 @@
   become_user: "{{ otms_user }}"
   notify: Restart OTMS Attendance
 
+- name: Ensure gunicorn is installed inside attendance-api .venv
+  ansible.builtin.pip:
+    name: gunicorn
+    virtualenv: "{{ otms_app_dir }}/attendance-api/.venv"
+  become: true
+  become_user: "{{ otms_user }}"
+  notify: Restart OTMS Attendance
+
 - name: Render attendance-api config.yaml
   ansible.builtin.template:
     src: config.yaml.j2
