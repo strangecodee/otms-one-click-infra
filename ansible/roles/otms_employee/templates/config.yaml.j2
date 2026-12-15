@@ -8,7 +8,8 @@ scylladb:
   keyspace: "{{ scylladb_keyspace }}"
 
 redis:
-  enabled: true
+  # Employee-api caches /search/all in Redis without invalidating on /create
+  enabled: false
   host: "{{ redis_host }}:{{ redis_port }}"
   password: "{{ redis_password }}"
   database: 0
