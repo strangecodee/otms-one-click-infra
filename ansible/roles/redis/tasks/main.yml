@@ -24,3 +24,7 @@
     state: started
     enabled: true
 
+- name: Flush stale Redis cache so fresh DB records appear immediately
+  ansible.builtin.command: redis-cli FLUSHALL
+  changed_when: false
+
