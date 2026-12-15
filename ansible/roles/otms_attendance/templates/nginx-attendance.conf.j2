@@ -5,6 +5,18 @@ server {
         proxy_pass http://127.0.0.1:18081/metrics;
     }
 
+    # Frontend calls /attendance/search without query params to list all records,
+    # whereas attendance-api expects /api/v1/attendance/search/all for listing all.
+    location = /attendance/search {
+        if ($args = "") {
+            rewrite ^ /api/v1/attendance/search/all break;
+        }
+        rewrite ^ /api/v1/attendance/search break;
+        proxy_pass http://127.0.0.1:18081;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
     # Frontend calls /attendance/*; attendance-api mounts routes at /api/v1/attendance/*
     location /attendance/ {
         proxy_pass http://127.0.0.1:18081/api/v1/attendance/;
