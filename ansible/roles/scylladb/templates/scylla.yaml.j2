@@ -3,6 +3,9 @@ num_tokens: 256
 data_file_directories:
   - /var/lib/scylla/data
 commitlog_directory: /var/lib/scylla/commitlog
+hints_directory: /var/lib/scylla/hints
+view_hints_directory: /var/lib/scylla/view_hints
+consistent_cluster_management: false
 listen_address: "{{ ansible_default_ipv4.address }}"
 rpc_address: "{{ ansible_default_ipv4.address }}"
 native_transport_port: 9042
