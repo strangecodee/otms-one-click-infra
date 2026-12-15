@@ -7,10 +7,8 @@
 
 - name: Download ScyllaDB GPG key to /etc/apt/keyrings/scylladb.gpg
   ansible.builtin.shell: >
-    gpg --batch --yes --no-default-keyring --keyring /etc/apt/keyrings/scylladb.gpg
-    --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys D0A112E067426AB2
-  args:
-    creates: /etc/apt/keyrings/scylladb.gpg
+    curl -fsSL "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xD0A112E067426AB2"
+    | gpg --dearmor --yes -o /etc/apt/keyrings/scylladb.gpg
 
 - name: Add ScyllaDB APT repository (5.4 LTS)
   ansible.builtin.copy:
