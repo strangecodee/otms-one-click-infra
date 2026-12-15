@@ -94,16 +94,21 @@
     - otms-attendance
     - nginx
 
-- name: Verify Attendance API is listening on 127.0.0.1:18081
+- name: Verify Attendance API responds via Nginx on 127.0.0.1:8081
   block:
     - name: Wait for port 18081
       ansible.builtin.wait_for:
         host: 127.0.0.1
         port: 18081
         timeout: 15
+
+    - name: Verify /metrics via Nginx on 8081
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:8081/metrics"
+        status_code: 200
   rescue:
-    - name: Collect otms-attendance journalctl logs
-      ansible.builtin.command: journalctl -u otms-attendance -n 35 --no-pager
+    - name: Collect otms-attendance and nginx logs
+      ansible.builtin.shell: "journalctl -u otms-attendance -n 35 --no-pager; echo '=== NGINX ==='; tail -n 20 /var/log/nginx/error.log"
       register: att_logs
       changed_when: false
 
