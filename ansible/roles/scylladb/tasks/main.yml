@@ -25,7 +25,7 @@
   ansible.builtin.lineinfile:
     path: /etc/default/scylla-server
     regexp: "^SCYLLA_ARGS="
-    line: 'SCYLLA_ARGS="--log-to-syslog=1 --log-to-stdout=0 --default-log-level=info --network-stack=posix --developer-mode=1 --overprovisioned --memory=750M"'
+    line: 'SCYLLA_ARGS="--log-to-syslog=1 --log-to-stdout=0 --default-log-level=info --network-stack=posix --developer-mode=1 --overprovisioned --memory=400M"'
     create: true
     mode: "0644"
   notify: Restart ScyllaDB
