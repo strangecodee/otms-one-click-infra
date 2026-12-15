@@ -1,4 +1,11 @@
 ---
+- name: Remove stale ScyllaDB apt list if keyring is missing
+  ansible.builtin.shell: |
+    if [ ! -f /etc/apt/keyrings/scylladb.gpg ]; then
+      rm -f /etc/apt/sources.list.d/scylla.list
+    fi
+  changed_when: false
+
 - name: Update apt cache and install base packages
   ansible.builtin.apt:
     update_cache: true
