@@ -33,7 +33,7 @@
   become_user: "{{ otms_user }}"
 
 - name: Install attendance-api dependencies via Poetry (Python 3.11)
-  ansible.builtin.shell: poetry config virtualenvs.in-project true && poetry env use /usr/bin/python3.11 && poetry install --no-root --no-interaction --no-ansi
+  ansible.builtin.shell: poetry config virtualenvs.in-project true && poetry env use /usr/bin/python3.11 && (poetry install --no-cache --no-root --no-interaction --no-ansi || (poetry lock --no-cache --regenerate --no-interaction --no-ansi && poetry install --no-cache --no-root --no-interaction --no-ansi))
   args:
     chdir: "{{ otms_app_dir }}/attendance-api"
   become: true
