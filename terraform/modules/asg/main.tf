@@ -67,8 +67,8 @@ resource "aws_autoscaling_group" "this" {
   desired_capacity    = var.desired_capacity
   target_group_arns   = var.target_group_arn != "" ? [var.target_group_arn] : []
 
-  health_check_type         = var.target_group_arn != "" ? "ELB" : "EC2"
-  health_check_grace_period = 600
+  health_check_type         = "EC2"
+  health_check_grace_period = 300
 
   launch_template {
     id      = aws_launch_template.this.id
