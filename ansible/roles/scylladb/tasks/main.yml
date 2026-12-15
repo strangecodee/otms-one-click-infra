@@ -39,7 +39,7 @@
         enabled: true
   rescue:
     - name: Collect scylla-server journalctl logs
-      ansible.builtin.command: journalctl -u scylla-server -n 40 --no-pager
+      ansible.builtin.shell: journalctl -u scylla-server -n 120 --no-pager | grep -vE "Shutting down|Closing|Stopping" | tail -n 35
       register: scylla_logs
       changed_when: false
 
