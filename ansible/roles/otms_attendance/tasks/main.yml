@@ -1,11 +1,18 @@
 ---
-- name: Install Nginx, Python 3, pip, and venv
+- name: Add deadsnakes PPA for Python 3.11
+  ansible.builtin.apt_repository:
+    repo: ppa:deadsnakes/ppa
+    state: present
+    update_cache: true
+
+- name: Install Nginx, Python 3.11, pip, and libpq-dev
   ansible.builtin.apt:
     name:
       - nginx
-      - python3
+      - python3.11
+      - python3.11-venv
+      - python3.11-dev
       - python3-pip
-      - python3-venv
       - libpq-dev
     state: present
 
@@ -25,8 +32,8 @@
   become: true
   become_user: "{{ otms_user }}"
 
-- name: Install attendance-api dependencies via Poetry
-  ansible.builtin.shell: poetry config virtualenvs.in-project true && poetry install --no-root --no-interaction --no-ansi
+- name: Install attendance-api dependencies via Poetry (Python 3.11)
+  ansible.builtin.shell: poetry config virtualenvs.in-project true && poetry env use /usr/bin/python3.11 && poetry install --no-root --no-interaction --no-ansi
   args:
     chdir: "{{ otms_app_dir }}/attendance-api"
   become: true
