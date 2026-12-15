@@ -93,3 +93,20 @@
   loop:
     - otms-attendance
     - nginx
+
+- name: Verify Attendance API is listening on 127.0.0.1:18081
+  block:
+    - name: Wait for port 18081
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: 18081
+        timeout: 15
+  rescue:
+    - name: Collect otms-attendance journalctl logs
+      ansible.builtin.command: journalctl -u otms-attendance -n 35 --no-pager
+      register: att_logs
+      changed_when: false
+
+    - name: Fail with otms-attendance logs
+      ansible.builtin.fail:
+        msg: "{{ att_logs.stdout_lines }}"
