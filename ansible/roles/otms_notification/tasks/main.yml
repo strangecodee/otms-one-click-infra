@@ -27,6 +27,64 @@
   become_user: "{{ otms_user }}"
   notify: Restart OTMS Notification
 
+- name: Discover ALB DNS for Employee API lookup
+  ansible.builtin.command: >
+    aws elbv2 describe-load-balancers
+    --region {{ aws_region }}
+    --names {{ otms_env }}-otms-alb
+    --query "LoadBalancers[0].DNSName"
+    --output text
+  delegate_to: localhost
+  become: false
+  register: otms_alb_dns_cmd
+  changed_when: false
+
+- name: Set Employee API URL fact for notification worker
+  ansible.builtin.set_fact:
+    otms_employee_api_url: "http://{{ otms_alb_dns_cmd.stdout | trim }}/employee/search/all"
+
+- name: Patch notification_api.py to fetch employee emails from Employee API (no Elasticsearch required)
+  ansible.builtin.shell: |
+    {{ otms_app_dir }}/notification-worker/.venv/bin/python - <<'PY'
+    from pathlib import Path
+    p = Path("{{ otms_app_dir }}/notification-worker/notification_api.py")
+    s = p.read_text(encoding="utf-8")
+    marker = "# OTMS_EMPLOYEE_API_PATCH"
+    if marker not in s:
+        old_fn = """def send_mail_to_all_users():"""
+        patch = '''# OTMS_EMPLOYEE_API_PATCH
+def send_mail_to_all_users():
+    """Fetch employee emails from Employee API when configured (fallback to Elasticsearch)."""
+    import json
+    import urllib.request
+    logger = get_logger()
+    config_content = read_configuration()
+    try:
+        emp_url = config_content.getProperty("employee_api_url")
+    except Exception:
+        emp_url = None
+    if emp_url:
+        try:
+            with urllib.request.urlopen(emp_url, timeout=10) as resp:
+                employees = json.loads(resp.read().decode("utf-8")) or []
+            for emp in employees:
+                email_id = emp.get("email") or emp.get("email_id")
+                if email_id and "@" in email_id:
+                    send_mail(email_id)
+            return
+        except Exception as e:
+            logger.error("Error fetching employees from %s: %s", emp_url, e)
+            return
+    _orig_send_mail_to_all_users()
+
+def _orig_send_mail_to_all_users():'''
+        s = s.replace(old_fn, patch, 1)
+        p.write_text(s, encoding="utf-8")
+    PY
+  become: true
+  become_user: "{{ otms_user }}"
+  notify: Restart OTMS Notification
+
 - name: Render notification-worker config.yaml
   ansible.builtin.template:
     src: config.yaml.j2

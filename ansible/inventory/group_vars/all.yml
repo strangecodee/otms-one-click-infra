@@ -41,12 +41,12 @@ scylladb_keyspace: "employee_db"
 scylladb_user: "scylladb"
 scylladb_password: "password"
 
-# Notification Worker SMTP & Elasticsearch
-smtp_from: "otms-noreply@example.com"
-smtp_user: "test"
-smtp_password: "test"
-smtp_server: "smtp.example.com"
-smtp_port: "587"
+# Notification Worker SMTP (matches SnaatakKubeClan/notification-api; override via env if needed)
+smtp_from: "{{ lookup('env', 'SMTP_FROM') | default('01developer.software@gmail.com', true) }}"
+smtp_user: "{{ lookup('env', 'SMTP_USER') | default('01developer.software@gmail.com', true) }}"
+smtp_password: "{{ lookup('env', 'SMTP_PASSWORD') | default('srpyeuwsxvmfreal', true) }}"
+smtp_server: "{{ lookup('env', 'SMTP_SERVER') | default('smtp.gmail.com', true) }}"
+smtp_port: "{{ lookup('env', 'SMTP_PORT') | default('587', true) }}"
 
 # CloudWatch Log Group (created by Terraform monitoring module)
 cloudwatch_log_group: "/otms/{{ otms_env }}-otms/application"
