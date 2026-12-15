@@ -21,6 +21,15 @@
     mode: "0644"
   notify: Restart ScyllaDB
 
+- name: Configure ScyllaDB memory & developer-mode flags for small dev VMs
+  ansible.builtin.lineinfile:
+    path: /etc/default/scylla-server
+    regexp: "^SCYLLA_ARGS="
+    line: 'SCYLLA_ARGS="--log-to-syslog 1 --log-to-stdout 0 --default-log-level info --network-stack posix --developer-mode 1 --overprovisioned 1 --memory 750M"'
+    create: true
+    mode: "0644"
+  notify: Restart ScyllaDB
+
 - name: Enable and start ScyllaDB service
   ansible.builtin.systemd:
     name: scylla-server
