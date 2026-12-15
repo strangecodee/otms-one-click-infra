@@ -21,11 +21,17 @@
     state: present
   notify: Restart PostgreSQL
 
-- name: Ensure PostgreSQL is started and enabled
+- name: Ensure PostgreSQL is restarted and listening on private IP
   ansible.builtin.systemd:
     name: postgresql
-    state: started
+    state: restarted
     enabled: true
+
+- name: Wait for PostgreSQL to listen on private IP port 5432
+  ansible.builtin.wait_for:
+    host: "{{ ansible_default_ipv4.address }}"
+    port: 5432
+    timeout: 30
 
 - name: Create OTMS PostgreSQL user
   community.postgresql.postgresql_user:
