@@ -58,6 +58,26 @@
     mode: "0640"
   notify: Restart OTMS Attendance
 
+- name: Ensure psycopg2.extras import and autocommit in attendance-api postgres_conn.py
+  ansible.builtin.shell: |
+    {{ otms_app_dir }}/attendance-api/.venv/bin/python - <<'PY'
+    from pathlib import Path
+    p = Path("{{ otms_app_dir }}/attendance-api/client/postgres/postgres_conn.py")
+    s = p.read_text(encoding="utf-8")
+    if "import psycopg2.extras" not in s:
+        s = s.replace("import psycopg2\n", "import psycopg2\nimport psycopg2.extras\n", 1)
+    if "self.client.autocommit = True" not in s:
+        s = s.replace(
+            "port=yaml_values['postgres']['port'])",
+            "port=yaml_values['postgres']['port'])\n        self.client.autocommit = True",
+            1,
+        )
+    p.write_text(s, encoding="utf-8")
+    PY
+  become: true
+  become_user: "{{ otms_user }}"
+  notify: Restart OTMS Attendance
+
 - name: Install Liquibase CLI and PostgreSQL JDBC driver
   ansible.builtin.shell: |
     set -e
@@ -126,6 +146,9 @@
     - otms-attendance
     - nginx
 
+- name: Flush handlers before verifying Attendance API
+  ansible.builtin.meta: flush_handlers
+
 - name: Verify Attendance API responds via Nginx on 127.0.0.1:8081
   block:
     - name: Wait for port 18081
@@ -134,10 +157,14 @@
         port: 18081
         timeout: 15
 
-    - name: Verify /metrics via Nginx on 8081
+    - name: Verify /attendance/health and /attendance/search/all via Nginx on 8081
       ansible.builtin.uri:
-        url: "http://127.0.0.1:8081/metrics"
+        url: "{{ item }}"
         status_code: 200
+      loop:
+        - "http://127.0.0.1:8081/metrics"
+        - "http://127.0.0.1:8081/attendance/health"
+        - "http://127.0.0.1:8081/attendance/search/all"
   rescue:
     - name: Collect otms-attendance and nginx logs
       ansible.builtin.shell: "journalctl -u otms-attendance -n 35 --no-pager; echo '=== NGINX ==='; tail -n 20 /var/log/nginx/error.log"
