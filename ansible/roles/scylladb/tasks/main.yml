@@ -23,8 +23,9 @@
 
 - name: Run ScyllaDB io_setup if not already configured
   ansible.builtin.command:
-    cmd: scylla_io_setup --no-raid-setup
+    cmd: scylla_io_setup
     creates: /etc/scylla.d/io_properties.yaml
+  failed_when: false
 
 - name: Enable and start ScyllaDB service
   ansible.builtin.systemd:
