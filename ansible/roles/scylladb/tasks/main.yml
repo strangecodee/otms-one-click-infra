@@ -30,11 +30,22 @@
     mode: "0644"
   notify: Restart ScyllaDB
 
-- name: Enable and start ScyllaDB service
-  ansible.builtin.systemd:
-    name: scylla-server
-    state: started
-    enabled: true
+- name: Start ScyllaDB service (with journalctl diagnostics on failure)
+  block:
+    - name: Enable and start ScyllaDB service
+      ansible.builtin.systemd:
+        name: scylla-server
+        state: started
+        enabled: true
+  rescue:
+    - name: Collect scylla-server journalctl logs
+      ansible.builtin.command: journalctl -u scylla-server -n 40 --no-pager
+      register: scylla_logs
+      changed_when: false
+
+    - name: Fail with scylla-server logs
+      ansible.builtin.fail:
+        msg: "{{ scylla_logs.stdout_lines }}"
 
 - name: Wait for ScyllaDB CQL port 9042 to be ready
   ansible.builtin.wait_for:
