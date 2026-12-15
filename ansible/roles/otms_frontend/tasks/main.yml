@@ -24,8 +24,15 @@
   become: true
   become_user: "{{ otms_user }}"
 
-- name: Install npm dependencies and build React app
-  ansible.builtin.shell: rm -rf node_modules package-lock.json && npm install && npm run build
+- name: Install npm dependencies
+  ansible.builtin.shell: rm -rf node_modules package-lock.json && npm install
+  args:
+    chdir: "{{ otms_app_dir }}/frontend"
+  become: true
+  become_user: "{{ otms_user }}"
+
+- name: Build React app
+  ansible.builtin.shell: npm run build
   args:
     chdir: "{{ otms_app_dir }}/frontend"
   become: true

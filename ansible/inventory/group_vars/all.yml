@@ -1,6 +1,7 @@
 ---
 # Common OTMS configuration (overridden by Jenkins / extra-vars from Terraform outputs)
 aws_region: "ap-south-1"
+ansible_aws_ssm_timeout: 900
 otms_env: "{{ lookup('env', 'OTMS_ENV') | default('dev', true) }}"
 otms_app_dir: "/opt/otms"
 otms_user: "otms"
