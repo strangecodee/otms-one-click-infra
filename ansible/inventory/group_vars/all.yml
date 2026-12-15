@@ -6,13 +6,15 @@ otms_env: "{{ lookup('env', 'OTMS_ENV') | default('dev', true) }}"
 otms_app_dir: "/opt/otms"
 otms_user: "otms"
 
-# GitHub repositories (OT-MICROSERVICES)
+# GitHub repositories (SnaatakKubeClan)
+otms_git_token: "{{ lookup('env', 'GITHUB_TOKEN') | default('', true) }}"
+_gh_auth: "{{ ('x-access-token:' + otms_git_token + '@') if (otms_git_token | length > 0) else '' }}"
 otms_repos:
-  frontend: "https://github.com/OT-MICROSERVICES/frontend.git"
-  employee: "https://github.com/OT-MICROSERVICES/employee-api.git"
-  attendance: "https://github.com/OT-MICROSERVICES/attendance-api.git"
-  salary: "https://github.com/OT-MICROSERVICES/salary-api.git"
-  notification: "https://github.com/OT-MICROSERVICES/notification-worker.git"
+  frontend: "https://{{ _gh_auth }}github.com/SnaatakKubeClan/Frontend.git"
+  employee: "https://{{ _gh_auth }}github.com/SnaatakKubeClan/Employee-api.git"
+  attendance: "https://{{ _gh_auth }}github.com/SnaatakKubeClan/Attendance-api.git"
+  salary: "https://{{ _gh_auth }}github.com/SnaatakKubeClan/Salary-api.git"
+  notification: "https://{{ _gh_auth }}github.com/SnaatakKubeClan/notification-api.git"
 
 otms_git_branch: "main"
 

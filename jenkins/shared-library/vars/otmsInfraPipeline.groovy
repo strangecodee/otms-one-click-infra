@@ -1,7 +1,8 @@
 import org.otms.EnvConfig
 
 def call(Map config = [:]) {
-    String credsId = config.awsCredsId ?: 'kubeclan-aws-oneclick'
+    String credsId    = config.awsCredsId ?: 'kubeclan-aws-oneclick'
+    String gitCredsId = config.gitCredsId ?: 'strangecodee-github-pat'
 
     pipeline {
         agent any
@@ -125,7 +126,10 @@ def call(Map config = [:]) {
                 steps {
                     script {
                         String tag = (params.ACTION == 'apply') ? 'apps' : ''
-                        withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: credsId]]) {
+                        withCredentials([
+                            [$class: 'AmazonWebServicesCredentialsBinding', credentialsId: credsId],
+                            string(credentialsId: gitCredsId, variable: 'GITHUB_TOKEN')
+                        ]) {
                             ansibleStage(step: 'run', tags: tag, env: params.ENV, action: params.ACTION, region: env.AWS_DEFAULT_REGION, ssmBucket: env.RESOLVED_SSM_BUCKET)
                         }
                     }
