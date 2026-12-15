@@ -5,7 +5,7 @@
     state: present
     update_cache: true
 
-- name: Install Nginx, Python 3.11, pip, and libpq-dev
+- name: Install Nginx, Python 3.11, pip, libpq-dev, and Java 17 JRE (for Liquibase)
   ansible.builtin.apt:
     name:
       - nginx
@@ -14,6 +14,7 @@
       - python3.11-dev
       - python3-pip
       - libpq-dev
+      - openjdk-17-jre-headless
     state: present
 
 - name: Install Poetry and Gunicorn globally
@@ -56,6 +57,37 @@
     group: "{{ otms_user }}"
     mode: "0640"
   notify: Restart OTMS Attendance
+
+- name: Install Liquibase CLI and PostgreSQL JDBC driver
+  ansible.builtin.shell: |
+    set -e
+    mkdir -p /opt/liquibase
+    curl -fsSL https://github.com/liquibase/liquibase/releases/download/v4.29.2/liquibase-4.29.2.tar.gz -o /tmp/liquibase.tar.gz
+    tar -xzf /tmp/liquibase.tar.gz -C /opt/liquibase
+    rm -f /tmp/liquibase.tar.gz
+    curl -fsSL https://jdbc.postgresql.org/download/postgresql-42.7.4.jar -o /opt/liquibase/lib/postgresql-42.7.4.jar
+  args:
+    creates: /opt/liquibase/liquibase
+
+- name: Render attendance-api liquibase.properties
+  ansible.builtin.template:
+    src: liquibase.properties.j2
+    dest: "{{ otms_app_dir }}/attendance-api/liquibase.properties"
+    owner: "{{ otms_user }}"
+    group: "{{ otms_user }}"
+    mode: "0640"
+
+- name: Run Liquibase database migrations for Attendance API
+  ansible.builtin.shell: |
+    set -e
+    if {{ otms_app_dir }}/attendance-api/.venv/bin/python -c "import psycopg2; c=psycopg2.connect(host='{{ rds_host }}', port={{ rds_port }}, dbname='{{ rds_db }}', user='{{ rds_user }}', password='{{ rds_password }}'); cur=c.cursor(); cur.execute(\"SELECT to_regclass('public.records'), to_regclass('public.databasechangelog')\"); r=cur.fetchone(); exit(0 if (r[0] and not r[1]) else 1)"; then
+      /opt/liquibase/liquibase changelog-sync
+    fi
+    /opt/liquibase/liquibase update
+  args:
+    chdir: "{{ otms_app_dir }}/attendance-api"
+  become: true
+  become_user: "{{ otms_user }}"
 
 - name: Configure Nginx path rewrite (/attendance/* -> /api/v1/attendance/*)
   ansible.builtin.template:

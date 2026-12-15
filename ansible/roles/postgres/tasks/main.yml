@@ -50,15 +50,4 @@
   become: true
   become_user: postgres
 
-- name: Create Attendance records table if not exists
-  community.postgresql.postgresql_query:
-    login_db: "{{ rds_db }}"
-    query: |
-      CREATE TABLE IF NOT EXISTS records (
-          id TEXT PRIMARY KEY,
-          name TEXT,
-          status TEXT,
-          date DATE
-      );
-  become: true
-  become_user: postgres
+# Note: Attendance 'records' table schema is managed by Liquibase in the otms_attendance role.

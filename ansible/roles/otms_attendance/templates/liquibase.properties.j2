@@ -1,0 +1,5 @@
+url=jdbc:postgresql://{{ rds_host }}:{{ rds_port }}/{{ rds_db }}
+driver=org.postgresql.Driver
+username={{ rds_user }}
+password={{ rds_password }}
+changeLogFile=migration/db.changelog-master.xml
